@@ -4,7 +4,7 @@ Follow a SQL query from text to a 4 KiB page. This small C++20 database implemen
 
 ![Studio comparing two paths over the same eight fictional orders](desktop.png)
 
-[Mobile screenshot](mobile.png) · [Learning guide](GUIDE.md) · [Measurements](BENCHMARKS.md) · [Releases](https://github.com/TahaKlai/MiniDB/releases) · [CI](https://github.com/TahaKlai/MiniDB/actions)
+[Mobile screenshot](mobile.png) · [Learning guide](GUIDE.md) · [Measurements](BENCHMARKS.md) · [Releases](https://github.com/TahaKlai/MiniDB/releases/tag/v0.1.0) · [CI](https://github.com/TahaKlai/MiniDB/actions)
 
 ## First minute
 

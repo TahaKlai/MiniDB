@@ -1,3 +1,9 @@
+# Project status
+
+[v0.1.0](https://github.com/TahaKlai/MiniDB/releases/tag/v0.1.0) shipped at 4752b125ddb41a90b7cf247b4d91fca389058cf5. [CI passed](https://github.com/TahaKlai/MiniDB/actions/runs/52168813276). Downloaded both assets, verified SHA256SUMS and reran smoke.py from a fresh extraction on Ubuntu 24.04 WSL2. Profile entry verified. The single-session engine has no page reclamation or power-loss qualification. Next exercise the empty-leaf case in GUIDE.md.
+
+## Milestone log
+
 1. SQL milestone. cmake -S . -B build && cmake --build build && python3 test.py build/minidb checks statement atomicity and typed execution. In-memory only. Next implement paged storage.
 2. Same build and test passed with 3,000 shuffled keys, splits, deletes and reopened ranges. Direct flush has no crash protection yet. Next add redo recovery.
 3. cmake -S . -B build-test -DCRASH_TEST=ON -DSAN=ON && cmake --build build-test, then python3 test.py build-test/minidb and python3 crash.py build-test/minidb passed. Process exits only. Next connect Studio.
