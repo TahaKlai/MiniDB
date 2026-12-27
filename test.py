@@ -1,5 +1,9 @@
 import subprocess,json,sys
-p=subprocess.Popen([sys.argv[1]],stdin=-1,stdout=-1,text=True)
+import tempfile,random
+tmp=tempfile.TemporaryDirectory()
+path=tmp.name+"/test.db"
+def start():return subprocess.Popen([sys.argv[1],path],stdin=-1,stdout=-1,text=True)
+p=start()
 def sql(s,bad=False):
  print(s,file=p.stdin,flush=True)
  r=json.loads(p.stdout.readline())
@@ -14,5 +18,25 @@ assert not sql("select * from t where id>2")
 sql("update t set x='ok' where id=1")
 sql("delete from t where id=2")
 assert sql("select x from t limit 1")==[['ok']]
+p.stdin.close()
+assert not p.wait()
+p=start()
+assert sql('select * from t')==[[1,'ok']]
+sql('create table m(id integer primary key,x text(500))')
+rng=random.Random(27)
+keys=list(range(-1500,1500))
+rng.shuffle(keys)
+model={k:'a'*400 for k in keys}
+for i in range(0,len(keys),200):
+ sql('insert into m values '+','.join(str((k,model[k])) for k in keys[i:i+200]))
+for k in keys[:50]:
+ sql(f'delete from m where id={k}')
+ del model[k]
+p.stdin.close()
+assert not p.wait()
+p=start()
+assert sql('select * from m')==[list(x) for x in sorted(model.items())]
+for k in keys[:150]:
+ assert sql(f'select id from m where id>={k} and id<{k+12}')==[[i] for i in range(k,k+12) if i in model]
 p.stdin.close()
 assert not p.wait()

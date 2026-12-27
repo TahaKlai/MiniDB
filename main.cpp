@@ -1,6 +1,7 @@
 #include "storage.hpp"
 #include <unistd.h>
 struct Engine : Store {
+  using Store::Store;
   string execute(Statement q) {
     using enum Kind;
     pages = 0;
@@ -101,17 +102,20 @@ struct Engine : Store {
            ",\"returned\":" + to_string(found.size()) + "}";
   }
   string run(string line) {
-    auto old = *this;
+
     try {
-      return execute(Parser(line).parse());
+      auto out = execute(Parser(line).parse());
+      if (!dirty.empty())
+        flush();
+      return out;
     } catch (...) {
-      *this = move(old);
+      load();
       throw;
     }
   }
 };
-int main() {
-  Engine db;
+int main(int argc, char **argv) try {
+  Engine db(argc > 1 ? argv[1] : "mini.db");
   string s;
   while (true) {
     if (isatty(0))
@@ -124,4 +128,7 @@ int main() {
       cout << "{\"error\":" << quote(e.what()) << "}" << endl;
     }
   }
+} catch (exception &e) {
+  cerr << e.what() << endl;
+  return 1;
 }
