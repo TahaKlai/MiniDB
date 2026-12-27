@@ -1,0 +1,7 @@
+local/
+build*/
+*.db*
+__pycache__/
+*.pid
+*.log
+dist/
