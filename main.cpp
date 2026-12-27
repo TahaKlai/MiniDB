@@ -1,4 +1,6 @@
 #include "storage.hpp"
+#include <chrono>
+#include <set>
 #include <unistd.h>
 struct Engine : Store {
   using Store::Store;
@@ -89,6 +91,7 @@ struct Engine : Store {
       for (auto i : ids) {
         if (out.back() != '[')
           out += ',';
+        check(out.size() < 8388608, "Result too large, use LIMIT");
         out += json(r[i]);
       }
       out += ']';
@@ -101,9 +104,69 @@ struct Engine : Store {
            ",\"examined\":" + to_string(examined) +
            ",\"returned\":" + to_string(found.size()) + "}";
   }
+  string state() {
+    string out =
+        "{\"active\":" + string(tx ? "true" : "false") + ",\"tables\":[";
+    set<Id> seen;
+    for (auto &[name, t] : tables) {
+      if (out.back() == '}')
+        out += ',';
+      out += "{\"name\":" + quote(name) + ",\"columns\":[";
+      for (auto &c : t.cols) {
+        if (out.back() == '}')
+          out += ',';
+        out += "{\"name\":" + quote(c.name) + ",\"type\":" +
+               quote(c.width ? "TEXT(" + to_string(c.width) + ")" : "INTEGER") +
+               "}";
+      }
+      out += "],\"nodes\":[";
+      Id expected = 0;
+      int height = -1;
+      auto walk = [&](auto &&self, Id id, Key low, Key high,
+                      int level) -> void {
+        check(id && level < 16 && seen.insert(id).second,
+              "Duplicate or invalid child");
+        auto a = node(id);
+        auto &v = a.cells;
+        if (!v.empty())
+          check(v.front().k >= low && v.back().k <= high,
+                "Separator violation");
+        if (out.back() == '}')
+          out += ',';
+        out += "{\"id\":" + to_string(id) + ",\"level\":" + to_string(level) +
+               ",\"leaf\":" + (a.leaf ? "true" : "false") +
+               ",\"next\":" + to_string(a.next) +
+               ",\"free\":" + to_string(block - 8 - a.encode().size()) +
+               ",\"count\":" + to_string(v.size()) + ",\"keys\":" +
+               quote(v.empty() ? "empty"
+                               : to_string(v.front().k) + " … " +
+                                     to_string(v.back().k)) +
+               "}";
+        if (a.leaf) {
+          if (height != -1)
+            check(expected == id && height == level, "Broken leaf chain");
+          height = level;
+          expected = a.next;
+        } else {
+          check(v.front().k == low, "Bad lower fence");
+          for (size_t i = 0; i < v.size(); ++i)
+            self(self, v[i].child(), v[i].k,
+                 i + 1 < v.size() ? v[i + 1].k - 1 : high, level + 1);
+        }
+      };
+      walk(walk, t.root, INT64_MIN, INT64_MAX, 0);
+      check(!expected, "Invalid tail");
+      out += "]}";
+    }
+    check(seen.size() + 1 == total, "Unreachable pages");
+    return out + "]}";
+  }
+
   bool tx = false;
   string run(string line) {
     using enum Kind;
+    if (line == ".state")
+      return state();
     auto q = Parser(line).parse();
     if (q.kind == Begin) {
       check(!tx, "Already active");
@@ -126,7 +189,16 @@ struct Engine : Store {
     auto size = total;
     string out;
     try {
+      auto start = chrono::steady_clock::now();
       out = execute(move(q));
+      if (q.kind == Select) {
+        out.pop_back();
+        out += ",\"core_us\":" +
+               to_string(chrono::duration_cast<chrono::microseconds>(
+                             chrono::steady_clock::now() - start)
+                             .count()) +
+               "}";
+      }
     } catch (...) {
       dirty = move(saved);
       tables = move(schema);

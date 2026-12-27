@@ -116,7 +116,7 @@ struct Parser {
   }
   Key number() {
     auto s = next();
-    Key n;
+    Key n = 0;
     auto [p, e] = from_chars(s.data(), s.data() + s.size(), n);
     check(e == errc() && p == s.data() + s.size(),
           "Expected signed 64-bit integer");

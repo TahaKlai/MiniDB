@@ -35,6 +35,7 @@ for k in keys[:50]:
 p.stdin.close()
 assert not p.wait()
 p=start()
+assert sql('.state')['tables'][0]['nodes']
 assert sql('select * from m')==[list(x) for x in sorted(model.items())]
 for k in keys[:150]:
  assert sql(f'select id from m where id>={k} and id<{k+12}')==[[i] for i in range(k,k+12) if i in model]

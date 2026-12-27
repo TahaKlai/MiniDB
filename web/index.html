@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MiniDB Studio</title><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<body>
+<header><svg viewBox="0 0 40 40" width="36" aria-hidden="true"><path fill="none" stroke="#ffbe43" stroke-width="3" d="M3 11L20 3 37 11 20 20Z M3 19L20 28 37 19 M3 27L20 36 37 27"/></svg><h1>MiniDB <span>Studio</span></h1><span id="online" role="status">Connecting</span><button id="reset">↺ Reset demo</button></header>
+<main><aside><h2>Schema</h2><div id="schema"></div>
+<h2>Recovery</h2><p class="tag">CRASH TEST REPLAY</p><ol><li>Private edits<small>Memory only</small></li><li>WAL synced<small>Commit published</small></li><li>Process stops<small>After first page write</small></li><li>Redo on open<small>Committed row restored</small></li></ol></aside>
+<div class="workspace">
+<div class="heading"><div><p class="label">01 / QUERY LAB</p><h2>Orders workbench</h2></div><button id="demo">▶ &nbsp; Compare scan &amp; index</button></div>
+<section class="editor"><label for="sql">SQL editor</label><textarea id="sql" spellcheck="false" rows="4">SELECT * FROM orders
+WHERE id >= 5020 AND id < 5028
+ORDER BY id</textarea><div class="actions"><span id="tx"></span><span>Ctrl + Enter</span><button id="run">Run query ▸</button></div></section>
+<div role="status" id="message"></div>
+<div class="split"><section><h3>Results <small id="count"></small></h3><div class="scroll"><table id="grid"></table></div></section>
+<section id="plan"><h3>Query plan</h3><div id="stats"></div></section></div>
+<section class="blueprint"><h3>B+ tree inspector <small>4 KiB pages</small></h3><div id="tree"></div><div class="nav"><button id="prev" aria-label="Previous pages">←</button><select id="page" aria-label="Inspect page"></select><button id="next" aria-label="Next pages">→</button><output id="detail"></output></div></section>
+</div></main></body></html>
