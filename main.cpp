@@ -101,19 +101,53 @@ struct Engine : Store {
            ",\"examined\":" + to_string(examined) +
            ",\"returned\":" + to_string(found.size()) + "}";
   }
+  bool tx = false;
   string run(string line) {
-
-    try {
-      auto out = execute(Parser(line).parse());
-      if (!dirty.empty())
-        flush();
-      return out;
-    } catch (...) {
+    using enum Kind;
+    auto q = Parser(line).parse();
+    if (q.kind == Begin) {
+      check(!tx, "Already active");
+      tx = true;
+      return "{\"transaction\":\"active\"}";
+    }
+    if (q.kind == Rollback) {
+      check(tx, "No transaction");
       load();
+      tx = false;
+      return "{\"transaction\":\"rolled back\"}";
+    }
+    if (q.kind == Commit) {
+      check(tx, "No transaction");
+      tx = false;
+      return commit("{\"transaction\":\"committed\"}");
+    }
+    auto saved = dirty;
+    auto schema = tables;
+    auto size = total;
+    string out;
+    try {
+      out = execute(move(q));
+    } catch (...) {
+      dirty = move(saved);
+      tables = move(schema);
+      total = size;
       throw;
     }
+    if (!tx)
+      return commit(out);
+    return out;
+  }
+  string commit(string out) {
+    try {
+      flush();
+    } catch (exception &e) {
+      cerr << "Commit uncertain. Reopen database: " << e.what() << endl;
+      _exit(2);
+    }
+    return out;
   }
 };
+
 int main(int argc, char **argv) try {
   Engine db(argc > 1 ? argv[1] : "mini.db");
   string s;

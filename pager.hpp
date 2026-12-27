@@ -2,6 +2,7 @@
 #include "sql.hpp"
 #include <bit>
 #include <fcntl.h>
+#include <filesystem>
 #include <memory>
 #include <sys/file.h>
 #include <unistd.h>
@@ -84,8 +85,9 @@ struct Pager {
   File file;
   Id total = 1;
   size_t pages = 0;
-  explicit Pager(string path) : file(path) {
+  explicit Pager(string path) : file(path), journal(path + ".wal") {
     check(!flock(file.fd, LOCK_EX | LOCK_NB), "Database busy");
+    recover();
   }
   Pin pin(Id id) {
     check(id < total, "Invalid page reference");
@@ -109,12 +111,76 @@ struct Pager {
     dirty[id] = make_shared<Bytes>(move(b));
     check(dirty.size() <= 4096, "Transaction page limit");
   }
-  void flush() {
-    for (auto &[id, b] : dirty) {
-      file.write(block * id, seal(id, *b));
+  string journal;
+  static void boundary(const char *name) {
+#ifdef CRASH_TEST
+    const char *point = getenv("MINIDB_CRASH");
+    if (point && string(point) == name)
+      _exit(86);
+#else
+    (void)name;
+#endif
+  }
+  void syncDir() {
+    auto dir = filesystem::path(journal).parent_path();
+    int fd = open(dir.empty() ? "." : dir.c_str(), O_DIRECTORY | O_RDONLY);
+    check(fd >= 0, "Directory open failed");
+    int result = fsync(fd);
+    close(fd);
+    check(!result, "Directory sync failed");
+  }
+  void recover() {
+    if (!filesystem::exists(journal))
+      return;
+    File wal(journal);
+    auto len = wal.size();
+    check(len >= 12 && len <= 12 + 4096 * (block + 4), "Torn WAL");
+    auto bytes = wal.read(0, len);
+    Reader r{bytes};
+    check(r.num() == 0x314c4157, "Bad WAL version");
+    auto count = r.num();
+    check(count && len == 12 + count * (block + 4), "Torn WAL length");
+    map<Id, Bytes> images;
+    while (count--) {
+      Id id = r.num();
+      auto b = bytes.substr(r.at, block);
+      verify(id, b);
+      check(images.emplace(id, move(b)).second, "Duplicate WAL page");
+      r.at += block;
+    }
+    check(r.num() == hash32(string_view(bytes).substr(0, len - 4)),
+          "Bad WAL checksum");
+    for (auto &[id, b] : images) {
+      file.write(block * id, b);
       cache.erase(id);
+      boundary("first_write");
     }
     file.sync();
+    boundary("data_synced");
+    check(!unlink(journal.c_str()), "Checkpoint failed");
+    syncDir();
+    boundary("checkpoint");
+  }
+  void flush() {
+    if (dirty.empty())
+      return;
+    Bytes log = "WAL1";
+    append(log, dirty.size());
+    for (auto &[id, b] : dirty) {
+      append(log, id);
+      log += seal(id, *b);
+    }
+    append(log, hash32(log));
+    string temp = journal + ".tmp";
+    File wal(temp);
+    check(!ftruncate(wal.fd, 0), "WAL truncate failed");
+    wal.write(0, log);
+    wal.sync();
+    boundary("prepared");
+    check(!rename(temp.c_str(), journal.c_str()), "WAL publish failed");
+    syncDir();
+    boundary("committed");
+    recover();
     dirty.clear();
   }
 };
