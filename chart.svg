@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="425" font-family="monospace" font-size="14"><rect width="100%" height="100%" fill="#171d44"/><g fill="white"><text x="24" y="32">Logical page visits · log₂(1 + visits) · scan / index</text>
+<text x="24" y="67">1000 × 1 keys</text>
+<rect x="200" y="57" height="9" width="155.59" fill="#ffc04a"/><text x="365.59" y="67">19</text>
+<rect x="200" y="72" height="9" width="57.06" fill="#939aff"/><text x="267.06" y="82">2</text>
+<text x="24" y="106">1000 × 10 keys</text>
+<rect x="200" y="96" height="9" width="155.59" fill="#ffc04a"/><text x="365.59" y="106">19</text>
+<rect x="200" y="111" height="9" width="57.06" fill="#939aff"/><text x="267.06" y="121">2</text>
+<text x="24" y="145">1000 × 100 keys</text>
+<rect x="200" y="135" height="9" width="155.59" fill="#ffc04a"/><text x="365.59" y="145">19</text>
+<rect x="200" y="150" height="9" width="83.59" fill="#939aff"/><text x="293.59" y="160">4</text>
+<text x="24" y="184">10000 × 1 keys</text>
+<rect x="200" y="174" height="9" width="272.51" fill="#ffc04a"/><text x="482.51" y="184">189</text>
+<rect x="200" y="189" height="9" width="57.06" fill="#939aff"/><text x="267.06" y="199">2</text>
+<text x="24" y="223">10000 × 100 keys</text>
+<rect x="200" y="213" height="9" width="272.51" fill="#ffc04a"/><text x="482.51" y="223">189</text>
+<rect x="200" y="228" height="9" width="83.59" fill="#939aff"/><text x="293.59" y="238">4</text>
+<text x="24" y="262">10000 × 1000 keys</text>
+<rect x="200" y="252" height="9" width="272.51" fill="#ffc04a"/><text x="482.51" y="262">189</text>
+<rect x="200" y="267" height="9" width="160.54" fill="#939aff"/><text x="370.54" y="277">21</text>
+<text x="24" y="301">100000 × 1 keys</text>
+<rect x="200" y="291" height="9" width="391.80" fill="#ffc04a"/><text x="601.80" y="301">1888</text>
+<rect x="200" y="306" height="9" width="72.00" fill="#939aff"/><text x="282.00" y="316">3</text>
+<text x="24" y="340">100000 × 1000 keys</text>
+<rect x="200" y="330" height="9" width="391.80" fill="#ffc04a"/><text x="601.80" y="340">1888</text>
+<rect x="200" y="345" height="9" width="162.85" fill="#939aff"/><text x="372.85" y="355">22</text>
+<text x="24" y="379">100000 × 10000 keys</text>
+<rect x="200" y="369" height="9" width="391.80" fill="#ffc04a"/><text x="601.80" y="379">1888</text>
+<rect x="200" y="384" height="9" width="273.33" fill="#939aff"/><text x="483.33" y="394">192</text>
+</g></svg>
